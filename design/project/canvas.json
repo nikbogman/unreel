@@ -1,0 +1,14 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-22T18:00:00Z"},
+  "title": "unreel brand",
+  "launch": {"view": "canvas", "page": "brand"},
+  "pages": [{"id": "brand", "name": "unreel brand"}],
+  "boards": {
+    "brand.dc.html": {"x": 0, "y": 0, "w": 1400, "h": 900, "title": "unreel · brand", "page": "brand"},
+    "brand-screens.dc.html": {"x": 0, "y": 1020, "w": 2160, "h": 924, "title": "unreel · app screens", "page": "brand"}
+  },
+  "order": ["brand.dc.html", "brand-screens.dc.html"],
+  "notes": {},
+  "designSystems": []
+}
