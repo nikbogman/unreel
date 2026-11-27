@@ -275,32 +275,38 @@ function showDetail(r: Reel) {
     <div class="md">${md}</div>
     ${md.includes('class="est"') ? '<p class="mono est">~ estimated from the video</p>' : ""}
     ${others.length && r.category !== "movie" ? `<p class="lbl">Mentioned</p>${others.map(mention).join("")}` : ""}`;
-  const grid = document.querySelector<HTMLElement>(".picks");
-  grid?.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
-    if (b) pick(titles, Number(b.dataset.i));
-  });
-  if (grid) pick(titles, 0);
 }
+
+// Films and shows open in couch potato, which finds the title by name and year.
+const COUCH_POTATO = "https://couch-potato.nicola-manoilov.workers.dev";
+
+function couchUrl(e: Entity): string | null {
+  if (e.type !== "movie" && e.type !== "tv") return null;
+  const q = new URLSearchParams({ title: e.name, type: e.type });
+  if (e.year) q.set("year", String(e.year));
+  return `${COUCH_POTATO}/remote/find?${q}`;
+}
+
+// The model sometimes writes "none" or "unknown" where it has nothing.
+const meta = (e: Entity) =>
+  [e.year, e.creator].filter((v) => v && !/^(none|unknown|n\/a)$/i.test(String(v).trim())).join(" · ");
 
 function picks(titles: Entity[]): string {
   return `<div class="picks">${titles
     .map(
-      (e, i) => `<button class="pick" data-i="${i}" aria-label="${esc(e.name)}">
+      (e, i) => `<a class="pick" href="${esc(couchUrl(e) ?? "#")}" target="_blank" rel="noopener" aria-label="Open ${esc(e.name)} in couch potato">
         <span class="poster s${i % 3}"><span class="n">${i + 1}</span></span>
-        <span class="t">${esc(e.name)}</span><span class="mono mut">${e.year ?? ""}</span></button>`,
+        <span class="t">${esc(e.name)}</span><span class="mono mut">${esc(meta(e))}</span></a>`,
     )
-    .join("")}</div><div class="card" id="pick"></div>`;
-}
-
-function pick(titles: Entity[], i: number) {
-  const e = titles[i];
-  document.querySelectorAll(".pick").forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
-  $("#pick").innerHTML = `<p class="t">${esc(e.name)}</p><span class="mono mut">${esc([e.year, e.creator].filter(Boolean).join(" · "))}</span>`;
+    .join("")}</div>`;
 }
 
 function mention(e: Entity): string {
-  return `<div class="li"><span>${esc(e.name)}</span><span class="mono mut">${esc([e.year, e.creator].filter(Boolean).join(" · "))}</span></div>`;
+  const url = couchUrl(e);
+  const row = `<span>${esc(e.name)}</span><span class="mono mut">${esc(meta(e))}${url ? " ›" : ""}</span>`;
+  return url
+    ? `<a class="li" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Open ${esc(e.name)} in couch potato">${row}</a>`
+    : `<div class="li">${row}</div>`;
 }
 
 // Markdown: the subset the extraction prompt asks Gemini for. Escaped first, so it can't inject HTML.

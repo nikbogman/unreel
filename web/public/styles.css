@@ -94,6 +94,7 @@ dialog form { display: flex; flex-direction: column; gap: 12px; }
 .actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 
 /* Rows: ingredients, steps, mentions */
+a.li { text-decoration: none; color: inherit; }
 .li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--raised); font-size: 15px; }
 
 /* One reel */
@@ -129,13 +130,13 @@ p.est { margin: 0; }
 
 /* Movie picks */
 .picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
-.pick { display: flex; flex-direction: column; gap: 6px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+.pick { display: flex; flex-direction: column; gap: 6px; text-align: left; text-decoration: none; color: inherit; min-width: 0; }
 .pick .t { font-size: 14px; }
 .poster { height: 160px; width: 100%; border-radius: var(--r-lg); padding: 8px; border: 2px solid transparent; }
 .poster.s0 { background: #1e3a5f; }
 .poster.s1 { background: #2b4f7a; }
 .poster.s2 { background: #17304f; }
-.pick[aria-pressed="true"] .poster { border-color: var(--ink); }
+.pick:active .poster { border-color: var(--ink); }
 .n { font-size: 28px; font-weight: 700; }
 .card { padding: 14px; border-radius: var(--r-lg); background: var(--raised); display: flex; flex-direction: column; gap: 4px; }
 
