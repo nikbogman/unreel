@@ -30,6 +30,9 @@ const SOURCES: Record<string, string> = {
   visual: "the video",
 };
 
+// Reloads the open view; each view sets it.
+let refresh: () => void = () => {};
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   if (res.status === 401) {
@@ -160,10 +163,15 @@ async function grid() {
   let timer = 0;
   async function load() {
     clearTimeout(timer);
-    reels = await api<Reel[]>("/api/reels");
-    renderGrid();
+    try {
+      reels = await api<Reel[]>("/api/reels");
+      renderGrid();
+    } catch (e) {
+      console.error(e);
+    }
     if (reels.some(pending)) timer = setTimeout(load, 4000);
   }
+  refresh = load;
   await load();
 }
 
@@ -173,8 +181,17 @@ async function received(id: string) {
   $("#received-view").hidden = false;
   const step = (label: string, state: string, now = false) =>
     `<div class="li${state === "next" ? " mut" : ""}"><span${now ? ' class="b"' : ""}>${label}</span><span class="mono${state === "now" ? "" : " mut"}">${state}</span></div>`;
+  let timer = 0;
   const tick = async () => {
-    const r = await api<Reel>(`/api/reels/${id}`);
+    clearTimeout(timer);
+    let r: Reel;
+    try {
+      r = await api<Reel>(`/api/reels/${id}`);
+    } catch (e) {
+      console.error(e);
+      timer = setTimeout(tick, 3000);
+      return;
+    }
     const s = r.status;
     $<HTMLAnchorElement>("#back-ig").href = r.url;
     $("#recv-thumb").className = `recv-thumb c-${s === "done" ? cat(r) : "other"}`;
@@ -203,8 +220,9 @@ async function received(id: string) {
     open.textContent = s === "done" ? "Open it" : "Open grid";
     open.href = s === "done" ? `/?r=${r.id}` : "/";
     $("#recv-retry").hidden = s !== "failed";
-    if (pending(r)) setTimeout(tick, 3000);
+    if (pending(r)) timer = setTimeout(tick, 3000);
   };
+  refresh = tick;
   $("#recv-retry").addEventListener("click", async () => {
     await api(`/api/reels/${id}/retry`, { method: "POST" });
     tick();
@@ -216,7 +234,23 @@ async function received(id: string) {
 
 async function detail(id: string) {
   $("#detail-view").hidden = false;
-  const r = await api<Reel>(`/api/reels/${id}`);
+  let timer = 0;
+  const load = async () => {
+    clearTimeout(timer);
+    try {
+      const r = await api<Reel>(`/api/reels/${id}`);
+      showDetail(r);
+      if (pending(r)) timer = setTimeout(load, 4000);
+    } catch (e) {
+      console.error(e);
+      timer = setTimeout(load, 4000);
+    }
+  };
+  refresh = load;
+  await load();
+}
+
+function showDetail(r: Reel) {
   document.title = `${r.title ?? "Reel"} · unreel`;
   const hero = $("#hero");
   hero.className = `hero c-${cat(r)}`;
@@ -334,6 +368,13 @@ function inline(s: string): string {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+// Coming back from Instagram resumes the old page: reload whatever view is open.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) refresh();
+});
 const r = params.get("r");
 const recv = params.get("received");
 (r ? detail(r) : recv ? received(recv) : grid()).catch((e) => console.error(e));
