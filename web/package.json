@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/client.ts --bundle --format=esm --target=es2022 --outfile=public/app.js",
-    "dev": "wrangler dev",
+    "build": "esbuild src/client.ts --bundle --format=esm --target=es2022 --outfile=public/app.js && esbuild src/index.ts --bundle --format=esm --target=es2022 --outfile=public/_worker.js",
+    "dev": "npm run build && wrangler pages dev",
     "types": "wrangler types",
     "test": "vitest run",
-    "check": "tsc && tsc -p tsconfig.client.json"
+    "check": "tsc && tsc -p tsconfig.client.json",
+    "deploy": "npm run build && wrangler pages deploy"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.0",

@@ -1,11 +1,12 @@
-// unreel's API. Static files in public/ are served before this runs; it
-// handles /api/* and /share (the PWA's share target). A shared reel becomes a
+// unreel's API, built to public/_worker.js (Pages advanced mode). It handles
+// /api/* and /share (the PWA's share target) and hands everything else to the
+// static files. A shared reel becomes a
 // scrape Job in hive-jobs, run by worker.py on comb; its status and result
 // are copied into D1 whenever the reel is listed or opened.
 import { createJobs, defineJob, type HiveJobsBinding, type Job } from "./hive-jobs";
 import type { Reel, Result, Status } from "./types";
 
-export const scrape = defineJob<{ url: string }, Result>("unreel", "scrape");
+const scrape = defineJob<{ url: string }, Result>("unreel", "scrape");
 
 // The same shortcode match as app/scrape.py, found anywhere in shared text.
 const REEL_URL = /https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(?:reels?|p)\/([\w-]+)/;
@@ -24,12 +25,17 @@ interface Row {
   updated_at: number;
 }
 
+// Pages gives advanced mode its static files as ASSETS.
+type PagesEnv = Env & { ASSETS: Fetcher };
+
 const jobs = (env: Env) => createJobs(env.HIVE_JOBS as unknown as HiveJobsBinding);
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: PagesEnv): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
+    // The page shell holds no data: the API behind it is what needs a sign-in.
+    if (!path.startsWith("/api/") && path !== "/share") return env.ASSETS.fetch(req);
     if (path === "/api/login" && req.method === "POST") return login(req, env);
 
     const me = await user(req, env);
@@ -67,7 +73,7 @@ export default {
     }
     return new Response("not found", { status: 404 });
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<PagesEnv>;
 
 // A shared link: a new reel, or the one already saved (retried if it failed).
 async function add(env: Env, me: string, text: string): Promise<Row | null> {

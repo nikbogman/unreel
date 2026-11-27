@@ -20,8 +20,12 @@ export default class extends WorkerEntrypoint {
 export default defineConfig(async () => ({
   plugins: [
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      // wrangler.jsonc is a Pages config with no main, so the Worker is spelled out here.
+      main: "./src/index.ts",
       miniflare: {
+        compatibilityDate: "2026-11-01",
+        d1Databases: ["DB"],
+        serviceBindings: { HIVE_JOBS: "hive-jobs" },
         bindings: { USERS: '{"nik":"code-nik","ana":"code-ana"}', TEST_MIGRATIONS: await readD1Migrations("./migrations") },
         workers: [{ name: "hive-jobs", modules: true, script: fakeHiveJobs, compatibilityDate: "2026-11-01" }],
       },
