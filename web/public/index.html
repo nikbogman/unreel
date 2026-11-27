@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<title>unreel</title>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+
+<div class="screen" id="grid-view" hidden>
+  <header class="top">
+    <svg class="wordmark" viewBox="0 0 148 48" role="img" aria-label="unreel"><g fill="none" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(-1.8 0)" stroke="#FF7A45" d="M4 20V34a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V20M34 40V26a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6V40M64 40V26a6 6 0 0 1 6-6h4M84 30H104V26a6 6 0 0 0-6-6H90a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H104M114 30H134V26a6 6 0 0 0-6-6H120a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H134M144 8V40"/><path transform="translate(1.8 0)" stroke="#4DA3FF" d="M4 20V34a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V20M34 40V26a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6V40M64 40V26a6 6 0 0 1 6-6h4M84 30H104V26a6 6 0 0 0-6-6H90a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H104M114 30H134V26a6 6 0 0 0-6-6H120a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H134M144 8V40"/><path stroke="#F4F4F5" d="M4 20V34a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V20M34 40V26a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6V40M64 40V26a6 6 0 0 1 6-6h4M84 30H104V26a6 6 0 0 0-6-6H90a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H104M114 30H134V26a6 6 0 0 0-6-6H120a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H134M144 8V40"/></g></svg>
+    <button class="ib" id="search" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  </header>
+  <input class="search" id="q" type="search" placeholder="Search your reels" aria-label="Search your reels" hidden>
+  <nav class="chips" id="chips" aria-label="Category"></nav>
+  <main class="grid" id="grid" aria-live="polite"></main>
+  <footer class="dock">
+    <div class="failed" id="failed" hidden>
+      <span id="failed-text"></span>
+      <button class="chip on" id="retry">Try again</button>
+    </div>
+    <button class="cta" id="add">Add a reel by link</button>
+  </footer>
+  <dialog id="add-dialog">
+    <form id="add-form">
+      <label class="lbl" for="add-url">Instagram reel or post link</label>
+      <input id="add-url" type="url" required placeholder="https://www.instagram.com/reel/…" autocomplete="off">
+      <p class="err" id="add-error" hidden>That isn’t an Instagram reel or post link.</p>
+      <button class="cta" type="submit">Add</button>
+      <button class="ghost" type="button" id="add-cancel">Cancel</button>
+    </form>
+  </dialog>
+</div>
+
+<div class="screen padded" id="received-view" hidden>
+  <div class="recv-head">
+    <div class="recv-thumb" id="recv-thumb"><span class="dur" id="recv-dur" hidden></span></div>
+    <div class="stack">
+      <p class="lbl" id="recv-label">Received</p>
+      <h2 id="recv-title">Got it. Reading it now.</h2>
+    </div>
+  </div>
+  <p class="lead" id="recv-text"></p>
+  <div class="steps" id="steps"></div>
+  <div class="track"><div class="bar" id="bar"></div></div>
+  <div class="actions">
+    <button class="cta" id="recv-retry" hidden>Try again</button>
+    <a class="cta" id="back-ig" href="#">Back to Instagram</a>
+    <a class="ghost" id="open" href="/">Open grid</a>
+  </div>
+</div>
+
+<div class="screen" id="detail-view" hidden>
+  <div class="hero" id="hero">
+    <div class="hero-top">
+      <a class="ib ground" href="/" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <span class="mono tag" id="meta"></span>
+    </div>
+    <a class="watch" id="watch" href="#" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span id="watch-text">Watch original</span></a>
+  </div>
+  <article class="body" id="body"></article>
+</div>
+
+</body>
+</html>

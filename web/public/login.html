@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<title>Sign in · unreel</title>
+</head>
+<body>
+<div class="screen padded login">
+  <svg class="wordmark" viewBox="0 0 148 48" role="img" aria-label="unreel"><g fill="none" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(-1.8 0)" stroke="#FF7A45" d="M4 20V34a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V20M34 40V26a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6V40M64 40V26a6 6 0 0 1 6-6h4M84 30H104V26a6 6 0 0 0-6-6H90a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H104M114 30H134V26a6 6 0 0 0-6-6H120a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H134M144 8V40"/><path transform="translate(1.8 0)" stroke="#4DA3FF" d="M4 20V34a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V20M34 40V26a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6V40M64 40V26a6 6 0 0 1 6-6h4M84 30H104V26a6 6 0 0 0-6-6H90a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H104M114 30H134V26a6 6 0 0 0-6-6H120a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H134M144 8V40"/><path stroke="#F4F4F5" d="M4 20V34a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V20M34 40V26a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6V40M64 40V26a6 6 0 0 1 6-6h4M84 30H104V26a6 6 0 0 0-6-6H90a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H104M114 30H134V26a6 6 0 0 0-6-6H120a6 6 0 0 0-6 6V34a6 6 0 0 0 6 6H134M144 8V40"/></g></svg>
+  <form class="stack" method="post" action="/api/login">
+    <label class="lbl" for="code">Invite code</label>
+    <input id="code" name="code" type="password" required autocomplete="current-password" autofocus>
+    <input id="next" name="next" type="hidden" value="/">
+    <p class="err" id="error" hidden>That code didn’t work.</p>
+    <button class="cta" type="submit">Sign in</button>
+  </form>
+  <p class="mut">unreel is invite-only. Ask whoever invited you for a code.</p>
+</div>
+<script>
+  const p = new URLSearchParams(location.search);
+  document.getElementById("next").value = p.get("next") || "/";
+  document.getElementById("error").hidden = !p.has("error");
+</script>
+</body>
+</html>

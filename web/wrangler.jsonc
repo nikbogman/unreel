@@ -1,0 +1,17 @@
+// unreel: the PWA and its API on one Worker. Scraping runs on comb through hive-jobs.
+// Secrets (wrangler secret put): USERS, JSON {name: invite code}. Locally: .dev.vars.
+{
+  "name": "unreel",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Builds public/app.js before dev and deploy.
+  "build": { "command": "npm run build" },
+  // Files in public/ are served as is; everything else (/api/*, /share) runs the Worker.
+  "assets": { "directory": "public" },
+  "d1_databases": [
+    // database_id: from `wrangler d1 create unreel`.
+    { "binding": "DB", "database_name": "unreel", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "services": [{ "binding": "HIVE_JOBS", "service": "hive-jobs" }],
+  "observability": { "enabled": true }
+}

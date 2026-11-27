@@ -1,0 +1,13 @@
+// The page: browser types instead of the Worker's.
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "types": []
+  },
+  "files": ["src/client.ts"]
+}

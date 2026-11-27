@@ -1,0 +1,19 @@
+{
+  "name": "unreel-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/client.ts --bundle --format=esm --target=es2022 --outfile=public/app.js",
+    "dev": "wrangler dev",
+    "types": "wrangler types",
+    "test": "vitest run",
+    "check": "tsc && tsc -p tsconfig.client.json"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.0"
+  }
+}
