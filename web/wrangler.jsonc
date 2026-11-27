@@ -9,7 +9,7 @@
   "compatibility_date": "2026-11-01",
   "d1_databases": [
     // database_id: from `wrangler d1 create unreel`.
-    { "binding": "DB", "database_name": "unreel", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "unreel", "database_id": "59fff525-d75c-40a3-9a1e-59440641676c", "migrations_dir": "migrations" }
   ],
   "services": [{ "binding": "HIVE_JOBS", "service": "hive-jobs" }]
 }
