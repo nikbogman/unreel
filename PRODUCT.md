@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Vite-based frontend, framework undecided. Installable PWA. Backend: the Python service in this repo (FastAPI, SQLite).
+Installable PWA in plain TypeScript, HTML and CSS (no framework) on Cloudflare Pages with D1 (`web/`). Scraping and extraction: the Python worker in this repo (Playwright, Gemini), run by hive's bee on a home machine; the two meet through hive-jobs.
 
 ## Users
 
@@ -31,10 +31,10 @@ It extracts the content from the video itself, not just the caption, so reels wh
 
 ## Capabilities and Constraints
 
-- API: create a job from a URL, poll a job, retry a failed job; webhook on completion. Listing all items and auth are not built yet.
+- API: share or add a reel by URL, list all reels, open one, retry a failed one. Status comes from polling hive-jobs; there is no webhook.
 - Small invite-only group: simple accounts, no public sign-up, no marketing site.
 - Mobile first; desktop web works but is secondary.
-- Undecided: frontend framework, auth method, whether items are shared between friends or private per person.
+- Auth: one invite code per person (no sign-up). Items are shared: everyone sees the grid, with who added each reel.
 
 ## Brand Commitments
 
