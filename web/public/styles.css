@@ -94,7 +94,7 @@ dialog form { display: flex; flex-direction: column; gap: 12px; }
 .actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 
 /* Rows: ingredients, steps, mentions */
-.li, .md ul > li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--raised); font-size: 15px; }
+.li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--raised); font-size: 15px; }
 
 /* One reel */
 .hero { height: 250px; display: flex; flex-direction: column; justify-content: space-between; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; background: var(--block) center / cover no-repeat; }
@@ -106,13 +106,21 @@ dialog form { display: flex; flex-direction: column; gap: 12px; }
 .est { color: var(--estimate); }
 p.est { margin: 0; }
 
-/* Recipes are read at arm's length while cooking: body text runs larger. */
-.md { font-size: 17px; line-height: 1.55; }
-.md h2, .md h3, .md h4 { margin: 18px 0 2px; font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); line-height: 1.4; }
+/* Recipes are read at arm's length while cooking: body text runs larger,
+   and section headings (Ingredients, Steps) clearly outrank it. */
+.md { font-size: 17px; line-height: 1.55; color: var(--soft); }
+.md h2, .md h3, .md h4 { margin: 28px 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); }
+.md h3, .md h4 { font-size: 17px; margin-top: 20px; }
+.md > :first-child { margin-top: 18px; }
+/* Ingredients: one row each, separated, so a glance finds the next one. */
 .md ul { list-style: none; margin: 0; padding: 0; }
-.md ul > li { font-size: 17px; display: block; }
-.md ol { margin: 0; padding-left: 1.4em; }
-.md ol > li { padding: 8px 0; }
+.md ul > li { display: block; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.md ul > li:first-child { border-top: 1px solid var(--line); }
+/* Steps: a numbered badge each, with room between them. */
+.md ol { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+.md ol > li { counter-increment: step; position: relative; padding: 10px 0 10px 42px; }
+.md ol > li::before { content: counter(step); position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: var(--r); background: var(--raised); color: var(--ink); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.md li strong, .md p strong { color: var(--ink); }
 .md p { margin: 10px 0; }
 .md code { font-family: var(--mono); font-size: .88em; background: var(--raised); border-radius: 6px; padding: 1px 5px; }
 .md pre { background: var(--raised); border-radius: var(--r); padding: 12px 14px; overflow-x: auto; }

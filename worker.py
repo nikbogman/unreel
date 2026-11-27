@@ -8,15 +8,18 @@ stdout carries only replies; logs go to stderr. A Job can run twice, which only 
 import asyncio
 import base64
 import contextlib
+import io
 import json
 import logging
 import os
 import sys
 import tempfile
+
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import httpx
+from PIL import Image
 
 from app.browser import SharedBrowser
 from app.extract import Extract, create_extractor
@@ -75,8 +78,25 @@ class Worker:
 def _data_uri(reel: Reel) -> str | None:
     if not reel.cover:
         return None
-    data = Path(reel.cover.path).read_bytes()
-    return f'data:{reel.cover.mime};base64,{base64.b64encode(data).decode()}' if len(data) <= MAX_THUMB else None
+    data = shrink(Path(reel.cover.path).read_bytes())
+    return data and f'data:image/jpeg;base64,{base64.b64encode(data).decode()}'
+
+
+def shrink(image: bytes, width: int = 360) -> bytes | None:
+    """The cover as a JPEG at most `width` px wide and MAX_THUMB bytes, lowering quality until it fits."""
+    try:
+        with Image.open(io.BytesIO(image)) as im:
+            im = im.convert('RGB')
+            if im.width > width:
+                im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+            for quality in (80, 70, 60, 50, 40):
+                out = io.BytesIO()
+                im.save(out, 'JPEG', quality=quality, optimize=True, progressive=True)
+                if out.tell() <= MAX_THUMB:
+                    return out.getvalue()
+    except Exception:
+        log.exception('cover could not be read')
+    return None
 
 
 async def main():
