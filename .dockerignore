@@ -6,3 +6,7 @@ tests
 .ruff_cache
 session.json
 data
+scratch
+web
+design
+docs

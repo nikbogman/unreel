@@ -24,7 +24,7 @@ class Comment(Api):
 
 
 class Media(Api):
-    """A video or image of the post, downloaded to path. Kept so a job can be re-extracted without re-scraping."""
+    """A video or image of the post, downloaded to path."""
 
     url: str
     path: str
@@ -38,6 +38,9 @@ class Reel(Api):
     description: str | None
     comments: list[Comment]
     media: list[Media] = []
+    # A small cover image, for the app's thumbnail.
+    cover: Media | None = None
+    duration: float | None = None
 
 
 Category = Literal['recipe', 'movie', 'music', 'tech', 'product', 'place', 'other']

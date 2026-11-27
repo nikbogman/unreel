@@ -11,11 +11,11 @@ class SharedBrowser:
     """
     One Chromium for every scrape, each in a fresh context holding the saved Instagram session.
     It launches on first use and closes, with its Playwright driver, after idle_minutes without a scrape (it takes 200-300 MB).
+    After each good scrape the session is saved back, so cookies Instagram refreshes are kept.
     """
 
-    def __init__(self, session_file: Path, media_dir: Path, idle_minutes: float = 5):
+    def __init__(self, session_file: Path, idle_minutes: float = 5):
         self.session_file = session_file
-        self.media_dir = media_dir
         self.idle_seconds = idle_minutes * 60
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
@@ -23,14 +23,16 @@ class SharedBrowser:
         self._lock = asyncio.Lock()
         self._idle_close: asyncio.Task | None = None
 
-    async def scrape(self, url: str) -> Reel:
+    async def scrape(self, url: str, media_dir: Path) -> Reel:
         if not self.session_file.exists():
             raise RuntimeError(f'No Instagram session saved, {LOGIN_HINT}')
         browser = await self._acquire()
         try:
             context = await browser.new_context(storage_state=self.session_file)
             try:
-                return await scrape_reel(context, url, self.media_dir)
+                reel = await scrape_reel(context, url, media_dir)
+                await context.storage_state(path=self.session_file)
+                return reel
             finally:
                 await context.close()
         finally:
@@ -49,9 +51,9 @@ class SharedBrowser:
         async with self._lock:
             if not (self._browser and self._browser.is_connected()):
                 self._playwright = self._playwright or await async_playwright().start()
-                # Headless runs chromium-headless-shell, the only Chromium the image installs (--only-shell).
+                # Headed, since headless Chromium is easier for Instagram to spot. In the container it draws on xvfb (xvfb-run).
                 # Containers give /dev/shm only 64 MB, which crashes Chromium's pages; /tmp has room.
-                self._browser = await self._playwright.chromium.launch(headless=True, args=['--disable-dev-shm-usage'])
+                self._browser = await self._playwright.chromium.launch(headless=False, args=['--disable-dev-shm-usage'])
             return self._browser
 
     def _release(self):

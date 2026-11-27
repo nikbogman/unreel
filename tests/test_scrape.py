@@ -11,11 +11,11 @@ URL = 'https://www.instagram.com/reel/DNBbfSkMPuy/'
 
 async def test_says_how_to_log_in_when_no_instagram_session_is_saved(tmp_path):
     with pytest.raises(RuntimeError, match=r'No Instagram session saved, run `uv run python -m app.login`'):
-        await SharedBrowser(tmp_path / 'missing.json', tmp_path).scrape(URL)
+        await SharedBrowser(tmp_path / 'missing.json').scrape(URL, tmp_path)
 
 
 async def test_the_shared_browser_closes_when_idle_and_relaunches_for_the_next_job(tmp_path):
-    browser = SharedBrowser(tmp_path / 'session.json', tmp_path, idle_minutes=0)
+    browser = SharedBrowser(tmp_path / 'session.json', idle_minutes=0)
     first = await browser._acquire()
     browser._release()
     closing = browser._idle_close
@@ -42,9 +42,9 @@ async def test_the_idle_close_still_starts_when_a_context_fails_to_open(tmp_path
 
     session = tmp_path / 'session.json'
     session.write_text('{"cookies": [], "origins": []}')
-    browser = BrokenBrowser(session, tmp_path, idle_minutes=1)
+    browser = BrokenBrowser(session, idle_minutes=1)
     with pytest.raises(RuntimeError, match='context failed'):
-        await browser.scrape(URL)
+        await browser.scrape(URL, tmp_path)
     closing = browser._idle_close
     assert closing, 'the browser would stay up until the next scrape'
     closing.cancel()

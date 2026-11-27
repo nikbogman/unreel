@@ -40,6 +40,14 @@ def media_urls(node: dict) -> list[str]:
     return urls
 
 
+def cover_url(node: dict) -> str | None:
+    """The smallest cover image at least 240 px wide (the first slide's, for a carousel): a thumbnail, not a download."""
+    item = (node.get('carousel_media') or [node])[0]
+    candidates = sorted((item.get('image_versions2') or {}).get('candidates') or [], key=lambda c: c.get('width') or 0)
+    wide = [c for c in candidates if (c.get('width') or 0) >= 240]
+    return (wide or candidates or [{}])[0].get('url')
+
+
 async def scrape_reel(context: BrowserContext, url: str, media_dir: Path, max_comments=50) -> Reel:
     """Scrapes the caption, top comments and media (downloaded into media_dir). The context must hold a logged-in Instagram session."""
     shortcode = shortcode_of(url)
@@ -53,11 +61,13 @@ async def scrape_reel(context: BrowserContext, url: str, media_dir: Path, max_co
         caption_seen = False
         description: str | None = None
         urls: list[str] = []
+        cover: str | None = None
+        duration: float | None = None
         has_next_page = True
 
         # Instagram embeds the first page in the HTML document and fetches later pages as GraphQL JSON.
         async def collect(res: Response):
-            nonlocal caption_seen, description, has_next_page, urls
+            nonlocal caption_seen, description, has_next_page, urls, cover, duration
             if not re.search(r'instagram\.com/(graphql|api|p/|reels?/)', res.url):
                 return
             try:
@@ -71,6 +81,8 @@ async def scrape_reel(context: BrowserContext, url: str, media_dir: Path, max_co
                             caption_seen = True
                             description = (node['caption'] or {}).get('text')
                         urls = urls or media_urls(node)
+                        cover = cover or cover_url(node)
+                        duration = duration or node.get('video_duration')
                     connection = node.get('xdt_api__v1__media__media_id__comments__connection')
                     if not connection:
                         continue
@@ -123,17 +135,24 @@ async def scrape_reel(context: BrowserContext, url: str, media_dir: Path, max_co
             raise RuntimeError('No video or image found on the post')
 
         # The CDN links are signed and expire, so the media is fetched now, with the session's cookies.
-        media = []
-        for i, media_url in enumerate(urls):
+        async def download(media_url: str, name: str) -> Media:
             res = await context.request.get(media_url)
             if not res.ok:
                 raise RuntimeError(f'Downloading media failed with {res.status}')
             mime = res.headers.get('content-type', '').split(';')[0] or 'video/mp4'
-            path = media_dir / f'{shortcode}-{i}.{mime.split("/")[-1]}'
+            path = media_dir / f'{shortcode}-{name}.{mime.split("/")[-1]}'
             await asyncio.to_thread(path.write_bytes, await res.body())
-            media.append(Media(url=media_url, path=str(path), mime=mime))
+            return Media(url=media_url, path=str(path), mime=mime)
 
-        return Reel(url=url, description=description, comments=list(comments.values())[:max_comments], media=media)
+        media = [await download(u, str(i)) for i, u in enumerate(urls)]
+        return Reel(
+            url=url,
+            description=description,
+            comments=list(comments.values())[:max_comments],
+            media=media,
+            cover=cover and await download(cover, 'cover'),
+            duration=duration,
+        )
     finally:
         await page.close()
 
