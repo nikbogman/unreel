@@ -82,3 +82,26 @@ it("marks a dead Job failed and retries it as a new Job", async () => {
 
   expect((await exports.default.fetch("https://unreel/api/reels", { method: "POST", headers: { Cookie: nik }, body: '{"url":"https://example.com"}' })).status).toBe(400);
 });
+
+it("matches a movie reel's films in couch potato once and keeps the answer", async () => {
+  const nik = await signIn("code-nik");
+  await get("/share?text=" + encodeURIComponent("https://www.instagram.com/reel/Film-1/"), nik);
+  const job = (await hive.all()).find((j) => (j.payload as { url: string }).url.includes("Film-1"))!;
+  await hive.finish(job.id, "done", {
+    category: "movie",
+    summary: "Two films.",
+    markdown: "# Films",
+    entities: [
+      { type: "movie", name: "Spirited Away", year: 2001, creator: null },
+      { type: "person", name: "Miyazaki", year: null, creator: null },
+      { type: "tv", name: "Nowhere", year: null, creator: null },
+    ],
+    sources: [],
+    thumb: null,
+    duration: null,
+  });
+  const reel = (await (await get("/api/reels/Film-1", nik)).json()) as Reel;
+  expect(reel.entities!.map((e) => e.match)).toEqual([{ id: 100, mediaType: "movie", poster: "/p0.jpg" }, undefined, null]);
+  const { matches } = (await env.DB.prepare("SELECT matches FROM reels WHERE id = 'Film-1'").first<{ matches: string }>())!;
+  expect(JSON.parse(matches)).toHaveLength(2);
+});

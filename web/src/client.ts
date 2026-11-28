@@ -277,11 +277,13 @@ function showDetail(r: Reel) {
     ${others.length && r.category !== "movie" ? `<p class="lbl">Mentioned</p>${others.map(mention).join("")}` : ""}`;
 }
 
-// Films and shows open in couch potato, which finds the title by name and year.
+// Films and shows open in couch potato: straight on the title once it's matched,
+// otherwise through /remote/find, which finds it by name and year.
 const COUCH_POTATO = "https://couch-potato.nicola-manoilov.workers.dev";
 
 function couchUrl(e: Entity): string | null {
   if (e.type !== "movie" && e.type !== "tv") return null;
+  if (e.match) return `${COUCH_POTATO}/remote/${e.match.mediaType}/${e.match.id}`;
   const q = new URLSearchParams({ title: e.name, type: e.type });
   if (e.year) q.set("year", String(e.year));
   return `${COUCH_POTATO}/remote/find?${q}`;
@@ -291,11 +293,15 @@ function couchUrl(e: Entity): string | null {
 const meta = (e: Entity) =>
   [e.year, e.creator].filter((v) => v && !/^(none|unknown|n\/a)$/i.test(String(v).trim())).join(" · ");
 
+// TMDB poster paths look like "/abc123.jpg"; anything else is left out rather than put in a style.
+const poster = (e: Entity) =>
+  e.match?.poster && /^\/[\w.-]+$/.test(e.match.poster) ? ` style="background-image:url(https://image.tmdb.org/t/p/w342${e.match.poster})"` : "";
+
 function picks(titles: Entity[]): string {
   return `<div class="picks">${titles
     .map(
       (e, i) => `<a class="pick" href="${esc(couchUrl(e) ?? "#")}" target="_blank" rel="noopener" aria-label="Open ${esc(e.name)} in couch potato">
-        <span class="poster s${i % 3}"><span class="n">${i + 1}</span></span>
+        <span class="poster s${i % 3}"${poster(e)}><span class="n">${i + 1}</span></span>
         <span class="t">${esc(e.name)}</span><span class="mono mut">${esc(meta(e))}</span></a>`,
     )
     .join("")}</div>`;

@@ -11,5 +11,9 @@
     // database_id: from `wrangler d1 create unreel`.
     { "binding": "DB", "database_name": "unreel", "database_id": "59fff525-d75c-40a3-9a1e-59440641676c", "migrations_dir": "migrations" }
   ],
-  "services": [{ "binding": "HIVE_JOBS", "service": "hive-jobs" }]
+  "services": [
+    { "binding": "HIVE_JOBS", "service": "hive-jobs" },
+    // Posters and TMDB ids for the films a reel names (couch potato's Lookup entrypoint).
+    { "binding": "COUCH_POTATO", "service": "couch-potato", "entrypoint": "Lookup" }
+  ]
 }

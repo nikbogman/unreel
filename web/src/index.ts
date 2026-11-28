@@ -4,7 +4,7 @@
 // scrape Job in hive-jobs, run by worker.py on comb; its status and result
 // are copied into D1 whenever the reel is listed or opened.
 import { createJobs, defineJob, type HiveJobsBinding, type Job } from "./hive-jobs";
-import type { Reel, Result, Status } from "./types";
+import type { Entity, Match, Reel, Result, Status } from "./types";
 
 const scrape = defineJob<{ url: string }, Result>("unreel", "scrape");
 
@@ -23,10 +23,17 @@ interface Row {
   error: string | null;
   created_at: number;
   updated_at: number;
+  matches: string | null;
 }
 
-// Pages gives advanced mode its static files as ASSETS.
-type PagesEnv = Env & { ASSETS: Fetcher };
+type Wanted = { title: string; year: number | null; type: "movie" | "tv" };
+type Found = { id: number; mediaType: "movie" | "tv"; posterPath: string | null } | null;
+
+// Pages gives advanced mode its static files as ASSETS. COUCH_POTATO is couch
+// potato's Lookup entrypoint (RPC over a service binding).
+type PagesEnv = Env & { ASSETS: Fetcher; COUCH_POTATO?: { titles(w: Wanted[]): Promise<Found[]> } };
+
+const isTitle = (e: Entity): e is Entity & { type: "movie" | "tv" } => e.type === "movie" || e.type === "tv";
 
 const jobs = (env: Env) => createJobs(env.HIVE_JOBS as unknown as HiveJobsBinding);
 
@@ -69,7 +76,7 @@ export default {
       if (m[2] === "thumb" && req.method === "GET") return thumb(row);
       if (m[2] === "retry" && req.method === "POST") row = await retry(env, row);
       else if (m[2] || req.method !== "GET") return new Response("not found", { status: 404 });
-      return Response.json(view(await refresh(env, row), me, true));
+      return Response.json(view(await match(env, await refresh(env, row)), me, true));
     }
     return new Response("not found", { status: 404 });
   },
@@ -85,7 +92,7 @@ async function add(env: Env, me: string, text: string): Promise<Row | null> {
   const url = `https://www.instagram.com/p/${id}/`;
   const { id: job_id } = await jobs(env).enqueue(scrape, { url });
   const now = Date.now();
-  const row: Row = { id, url, shared_by: me, job_id, status: "queued", result: null, error: null, created_at: now, updated_at: now };
+  const row: Row = { id, url, shared_by: me, job_id, status: "queued", result: null, error: null, created_at: now, updated_at: now, matches: null };
   // A share racing another for the same reel keeps the first; its spare Job is harmless.
   await env.DB.prepare(
     "INSERT INTO reels (id, url, shared_by, job_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', ?, ?) ON CONFLICT (id) DO NOTHING",
@@ -123,6 +130,23 @@ async function refresh(env: Env, row: Row): Promise<Row> {
   return updated;
 }
 
+// Looks a done reel's films and shows up in couch potato, once: the answer is
+// kept in D1. A failed lookup is tried again the next time the reel is opened.
+async function match(env: PagesEnv, row: Row): Promise<Row> {
+  if (row.status !== "done" || row.matches !== null || !env.COUCH_POTATO) return row;
+  const titles = (JSON.parse(row.result!) as Result).entities.filter(isTitle);
+  let found: Found[] = [];
+  try {
+    if (titles.length) found = await env.COUCH_POTATO.titles(titles.map((e) => ({ title: e.name, year: e.year, type: e.type })));
+  } catch (e) {
+    console.error("couch potato lookup", row.id, e);
+    return row;
+  }
+  const matches = JSON.stringify(titles.map((_, i): Match | null => (found[i] ? { id: found[i].id, mediaType: found[i].mediaType, poster: found[i].posterPath } : null)));
+  await env.DB.prepare("UPDATE reels SET matches = ? WHERE id = ?").bind(matches, row.id).run();
+  return { ...row, matches };
+}
+
 function state(job: Job<unknown, Result> | null): Pick<Row, "status" | "result" | "error"> {
   if (!job) return { status: "failed", result: null, error: "hive-jobs lost the Job" };
   if (job.status === "done") return { status: "done", result: JSON.stringify(job.result), error: null };
@@ -148,7 +172,12 @@ function view(row: Row, me: string, full: boolean): Reel {
     count: r?.entities.filter((e) => e.type === "movie" || e.type === "tv").length ?? 0,
     thumb: !!r?.thumb,
   };
-  if (full && r) Object.assign(reel, { markdown: r.markdown, entities: r.entities, sources: r.sources });
+  if (full && r) {
+    const matches = row.matches ? (JSON.parse(row.matches) as (Match | null)[]) : [];
+    let i = 0;
+    const entities = r.entities.map((e) => (isTitle(e) && matches.length ? { ...e, match: matches[i++] ?? null } : e));
+    Object.assign(reel, { markdown: r.markdown, entities, sources: r.sources });
+  }
   return reel;
 }
 

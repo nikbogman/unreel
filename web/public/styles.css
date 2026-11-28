@@ -132,12 +132,12 @@ p.est { margin: 0; }
 .picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
 .pick { display: flex; flex-direction: column; gap: 6px; text-align: left; text-decoration: none; color: inherit; min-width: 0; }
 .pick .t { font-size: 14px; }
-.poster { height: 160px; width: 100%; border-radius: var(--r-lg); padding: 8px; border: 2px solid transparent; }
-.poster.s0 { background: #1e3a5f; }
-.poster.s1 { background: #2b4f7a; }
-.poster.s2 { background: #17304f; }
+.poster { height: 160px; width: 100%; border-radius: var(--r-lg); padding: 8px; border: 2px solid transparent; background-size: cover; background-position: center; }
+.poster.s0 { background-color: #1e3a5f; }
+.poster.s1 { background-color: #2b4f7a; }
+.poster.s2 { background-color: #17304f; }
 .pick:active .poster { border-color: var(--ink); }
-.n { font-size: 28px; font-weight: 700; }
+.n { font-size: 28px; font-weight: 700; text-shadow: 0 1px 6px rgb(0 0 0 / 0.7); }
 .card { padding: 14px; border-radius: var(--r-lg); background: var(--raised); display: flex; flex-direction: column; gap: 4px; }
 
 /* Sign in */

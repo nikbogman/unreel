@@ -8,6 +8,14 @@ export interface Entity {
   name: string;
   year: number | null;
   creator: string | null;
+  match?: Match | null; // films and shows only, once couch potato has looked them up
+}
+
+// The title in couch potato (TMDB). poster is a TMDB image path.
+export interface Match {
+  id: number;
+  mediaType: "movie" | "tv";
+  poster: string | null;
 }
 
 // What the scrape Job returns (worker.py): the extraction plus a little metadata.
